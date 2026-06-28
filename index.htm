@@ -1,0 +1,204 @@
+<!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML//EN">
+<html>
+  <head>
+    <title>t2p: Text-to-Phoneme Converter Builder</title>
+  </head>
+
+  <body bgcolor="#ffffff">
+    <h1><code>t2p</code>: Text-to-Phoneme Converter Builder</h1>
+
+  <a href="http://www.cs.cmu.edu/~lenzo">Kevin Lenzo</a>, 
+    Carnegie Mellon University</a>.
+
+  <hr>
+
+    <h2> What is <code>t2p?</code> </h2>
+
+    <code>t2p</code> is a 
+    public domain package in 
+    <a href="http://www.perl.com">Perl</a> 
+    for building grapheme-to-phoneme rules from 
+    pronunciation dictionaries.  In other words,
+    it builds <i>letter-to-sound</i> rules for
+    pronouncing words given a set of example 
+    pronunciations, like the 
+    <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">CMU
+      Pronouncing Dictionary</a>.
+
+    <h2> What would you use it for? </h2>
+    
+    Since it can generalize to words outside of the training set,
+    it can be used to find the pronunciations of words that the
+    program has never seen.  This can be useful for a number of
+    things, such as
+    <UL>
+      <LI> Pronunciations for Out-Of-Vocabulary words (OOVs) for
+	Speech Recognition
+      <LI> Pronunciations for Speech Synthesis; for instance,
+	see the article in <a href="http://www.tpj.com">The
+	  Perl Journal</a> entitled<br>
+	<a href="http://www.cs.cmu.edu/~lenzo/tpj/tpj12_synthesis.ps">
+	  <code>s/($text)/speech $1/eg;</code></a>
+      <LI> Retrieval by sound keys rather than exact spelling;
+	SOUNDEX is a simplified method for this.
+    </UL>
+
+    <h2> How does it do it? </h2>
+    <p>
+      <code>t2p</code> takes in a pronunciation dictionary, such
+      as the <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">CMU
+	Pronouncing Dictionary</a>, and builds <strong>Decision Trees</strong>
+      that model the words.
+    </p>
+    <p>
+      Here's what the CMU dictionary looks like: (from 0.6d)
+
+    <UL>
+      <PRE>
+...
+LEX  L EH1 K S
+LEXICAL  L EH1 K S IH0 K AH0 L
+LEXICOGRAPHER  L EH2 K S IH0 K AA1 G R AH0 F ER0
+LEXICON  L EH1 K S IH0 K AA2 N
+LEXIE  L EH1 K S IY0
+LEXINE  L EH1 K S AY0 N
+LEXINGTON  L EH1 K S IH0 NG T AH0 N
+LEXIS  L EH1 K S IH2 S
+LEXMARK  L EH1 K S M AA2 R K
+LEXUS  L EH1 K S AH0 S
+...
+      </PRE>
+    </UL>
+
+    It's a list of words and the associated phonemes, in order.  What 
+    <code>t2p</code> does
+    is take all words together and find the first rule that makes the best
+    predictive split of the data, then keeps doing that on subsets until
+    it makes a tree of decisions.  
+
+    The resulting Perl code looks something like
+
+    <UL>
+	<PRE>
+  if ($att{'L'} eq 'H') { 
+    if ($att{'L1'} eq 'A') { 
+      if ($att{'R1'} eq 'A') { 
+        if ($att{'L3'} eq 'G') { 
+          if ($att{'R3'} eq '-') { 
+            return 'HH';
+          } 
+          return '_';
+        } 
+        if ($att{'L3'} eq 'H') { 
+          return '_'; # unique at depth 4
+        } 
+        if ($att{'L3'} eq 'U') { 
+          if ($att{'L2'} eq 'J') { 
+            return 'AE'; # unique at depth 5
+          } 
+          return 'HH';
+        } 
+	</PRE>
+    </UL>
+
+    where <code>L</code> is the letter itself,
+    <code>L1</code> is the first letter to the left,
+    <code>R1</code> is the first to the right, and
+    so on.  The return value is the output of the 
+    transducer for each letter, given context.  Thus,
+    it's a context-sensetive rewrite system for a 
+    grammar of limited depth.
+    </p>
+
+    <p>
+      In collaboration with Alan Black and Vincent Pagel,
+      we have made a number of these packages.  Results of
+      similar form are used in
+      <a href="http://www.cstr.ed.ac.uk/projects/festival.html">
+	Festival</a>, a free, source-available system from the
+      University of Edinburgh, and the
+      <a href="http://tcts.fpms.ac.be/synthesis/mbrdico/">MBRDICO</a>,
+      MBROLA dictionary compression.  the MBRDICO code produces
+      much smaller results in C; this packages is a Perl implementation
+      used to build the base.
+      
+    </p>
+
+    <h2> OK, where do I get it? </h2>
+    
+    <code>t2p</code> Perl code is available as a tarred, gzipped file
+    from <a href="http://www.cs.cmu.edu/~lenzo/t2p/code">
+      http://www.cs.cmu.edu/~lenzo/t2p/code </a>.
+
+    <hr>
+    
+    <h2> References and Links</h2>
+    <OL>
+      <LI> <a href="http://www.cs.cmu.edu/~lenzo/tpj/tpj12_synthesis.html">
+	  <code>s/($text)/speech $1/eg;</code></a> in 
+	<a href="http://www.tpj.com">The Perl
+	  Journal</a> number 12, Winter, 1998.
+      <LI>The Festival Speech Synthesis System, 
+        <a href="http://www.cstr.ed.ac.uk/projects/festival.html">
+          http://www.cstr.ed.ac.uk/projects/festival.html
+        </a>
+      <LI>phonebox text-to-speech synthesis,
+        <a href="http://www.cs.cmu.edu/~lenzo/phonebox/">
+          http://www.cs.cmu.edu/~lenzo/phonebox/
+        </a>
+      <LI>t2p text-to-phoneme converter builder,
+        <a href="http://www.cs.cmu.edu/~lenzo/t2p/">
+          http://www.cs.cmu.edu/~lenzo/t2p/
+        </a>. 
+      <LI>CMU Dictionary,
+        <a href="http://www.speech.cs.cmu.edu/cgi-bin/cmudict">
+          http://www.speech.cs.cmu.edu/cgi-bin/cmudict
+        </a>
+      <LI>Oxford Advanced Learner's Dictionary,
+        <a href="http://www.speech.cs.cmu.edu/comp.speech/Section1/Lexical/cuvolad-dict.html">
+          http://www.speech.cs.cmu.edu/comp.speech/Section1/Lexical/cuvolad-dict.html
+        </a>
+      <LI>Moby Lexicon,
+        <a href="http://www.dcs.shef.ac.uk/research/ilash/Moby/">
+          http://www.dcs.shef.ac.uk/research/ilash/Moby/
+        </a>
+      <LI>NetTalk data, 
+        <a href="http://www.boltz.cs.cmu.edu/benchmarks/nettalk.html">
+          http://www.boltz.cs.cmu.edu/benchmarks/nettalk.html
+        </a>.  
+
+      <LI>Black, Lenzo, and Pagel, "Issues in Building General Letter to Sound
+        Rules," for the 1998 ESCA Speech Synthesis Workshop, Jenolan
+        Caves, Blue Mountains, Australia.
+        <a href="http://www.cs.cmu.edu/~lenzo/areas/papers/ESCA98/ESCA98_lts.ps">
+          http://www.cs.cmu.edu/~lenzo/areas/papers/ESCA98/ESCA98_lts.ps
+        </a>
+      <LI>Pagel, Lenzo, and Black, "Letter to Sound Rules for Accented Lexicon
+        Compression", for the 1998 Internation Conference on Spoken Language
+        Processing, Sydney, Australia.
+        <a href="http://www.cs.cmu.edu/~lenzo/areas/papers/ICSLP98/ICSLP98_lts.ps">
+          http://www.cs.cmu.edu/~lenzo/areas/papers/ICSLP98/ICSLP98_lts.ps
+        </a>
+      <LI>Multilingual Text-to-Speech Synthesis, the Bell Labs Approach.
+        Richard Sproat, editor; Kluwer Academic Publishers, 1998.
+      <LI>Mastering Regular Expressions. Jeffrey Friedl, O'Reilly and Associates,
+        Inc., 1997.
+      <LI> 
+        "Parallel networks that learn to pronounce English text," Sejnowski, T.J., 
+        and Rosenberg, C.R.. In Complex Systems, 1, 145-168. 1987.
+    </OL>
+
+    <hr>
+
+    <i>
+    <a href="http://www.cs.cmu.edu/~lenzo/">Kevin Lenzo</a>
+    is a Ph.D. student in 
+    <a href="http://www.ri.cmu.edu/">The Robotics Institute</a>
+    at 
+    <a href="http://www.cs.cmu.edu">Carnegie Mellon University</a>. <br> 
+    <a href="mailto:lenzo@cs.cmu.edu">Mail Kevin</a> if you have any
+    questions or comments; be sure to cite this page.
+    </i>
+
+ </body>
+</html>
